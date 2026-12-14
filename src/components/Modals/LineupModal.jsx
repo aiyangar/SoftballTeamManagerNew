@@ -17,6 +17,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { formatGameDate } from '../../utils/dateFormat';
+import { createLineupPdfFile, preloadLineupPdf } from '../../utils/lineupPdf';
 
 const MAX_BATTING_ORDER = 10;
 
@@ -65,6 +66,7 @@ const LineupModal = ({
   onOpenSubstitution,
   gameFinalizationStatus,
   refreshKey = 0,
+  teamName = 'Mi Equipo',
 }) => {
   const [lineupRows, setLineupRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -74,6 +76,7 @@ const LineupModal = ({
   const [editMode, setEditMode] = useState(false);
   const [subMsg, setSubMsg] = useState(null);
   const [sharing, setSharing] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const prevRefreshKey = useRef(refreshKey);
 
   // Sensors: small distance/delay activation so a tap never starts a drag
@@ -97,6 +100,10 @@ const LineupModal = ({
       setSaveError(null);
       setLineupFromDB(false);
     }
+  }, [show]);
+
+  useEffect(() => {
+    if (show) preloadLineupPdf().catch(() => {});
   }, [show]);
 
   // Recargar lineup cuando se registre una sustitución
@@ -350,6 +357,40 @@ const LineupModal = ({
   }
   const duplicatePositions = Object.entries(posCount).filter(([, names]) => names.length > 1);
   const colSpan = gameFinalizationStatus ? 4 : 6;
+
+  const handleSharePdf = async () => {
+    setExportingPdf(true);
+    setSaveError(null);
+    try {
+      const file = await createLineupPdfFile({ rows: lineupRows, game, teamName });
+      const download = () => {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        a.click();
+        URL.revokeObjectURL(url);
+        setSubMsg('📥 PDF guardado');
+        setTimeout(() => setSubMsg(null), 3000);
+      };
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: `Lineup vs ${game.equipo_contrario}` });
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+          // WebKit rejects share() once the click's user activation expires (slow first jsPDF load).
+          if (err?.name === 'NotAllowedError') download();
+          else throw err;
+        }
+      } else {
+        download();
+      }
+    } catch (err) {
+      setSaveError('No se pudo generar el PDF: ' + err.message);
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
   const handleShareImage = async () => {
     setSharing(true);
@@ -920,6 +961,15 @@ const LineupModal = ({
           )}
           {/* Fila 2: cancelar / guardar */}
           <div className='flex justify-end gap-2'>
+            {activeLineup.length > 0 && (
+              <button
+                onClick={handleSharePdf}
+                disabled={exportingPdf}
+                className='btn btn-secondary mr-auto'
+              >
+                {exportingPdf ? 'Generando...' : '📄 PDF'}
+              </button>
+            )}
             <button onClick={onClose} className='btn btn-secondary'>
               {gameFinalizationStatus ? 'Cerrar' : 'Cancelar'}
             </button>

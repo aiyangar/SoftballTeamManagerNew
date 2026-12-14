@@ -7,6 +7,7 @@ import {
   createLineupPdfFile,
   toWinAnsi,
   cardLabelFontSize,
+  lineupEntriesToRows,
 } from '../../utils/lineupPdf';
 
 const row = (over = {}) => ({
@@ -147,5 +148,41 @@ describe('cardLabelFontSize', () => {
     const doc = new jsPDF({ unit: 'pt', format: 'letter' });
     doc.setFont('helvetica', 'bold');
     expect(cardLabelFontSize(doc, '#7 Carlos M.', 70)).toBe(8);
+  });
+});
+
+describe('lineupEntriesToRows', () => {
+  it('flattens lineup_partidos entries with their joined player', () => {
+    const entries = [
+      {
+        orden_bateo: 1,
+        posicion_campo: 'SS',
+        es_titular: true,
+        activo: true,
+        batea_por_id: null,
+        jugadores: { id: 'p1', nombre: 'Juan García', numero: 7 },
+      },
+      { orden_bateo: null, posicion_campo: 'P', es_titular: false, activo: true, jugadores: null },
+    ];
+    expect(lineupEntriesToRows(entries)).toEqual([
+      {
+        jugador_id: 'p1',
+        nombre: 'Juan García',
+        numero: 7,
+        orden_bateo: 1,
+        posicion_campo: 'SS',
+        es_titular: true,
+        activo: true,
+      },
+      {
+        jugador_id: undefined,
+        nombre: undefined,
+        numero: undefined,
+        orden_bateo: null,
+        posicion_campo: 'P',
+        es_titular: false,
+        activo: true,
+      },
+    ]);
   });
 });

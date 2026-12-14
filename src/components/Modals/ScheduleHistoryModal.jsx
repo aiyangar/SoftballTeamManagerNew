@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import PaymentStatusWidget from '../Widgets/PaymentStatusWidget';
 import { formatGameDate } from '../../utils/dateFormat';
+import { createLineupPdfFile, lineupEntriesToRows } from '../../utils/lineupPdf';
+import { shareOrDownloadFile } from '../../utils/shareFile';
 
 /**
  * Componente para el modal de detalles del partido
@@ -42,6 +44,7 @@ const ScheduleHistoryModal = ({
   onViewPlayerHistory,
   onOpenScoreForm,
   onOpenLineup,
+  teamName = 'Mi Equipo',
 }) => {
   const [isEditingAttendance, setIsEditingAttendance] = useState(false);
   const [localAttendance, setLocalAttendance] = useState([]);
@@ -49,6 +52,8 @@ const ScheduleHistoryModal = ({
   const [showDeleteWarning, setShowDeleteWarning] = useState(false);
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
   const [sharingLineup, setSharingLineup] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState(null);
   const [expandedSections, setExpandedSections] = useState({
     attendance: false,
     payments: false,
@@ -80,6 +85,19 @@ const ScheduleHistoryModal = ({
   }, [attendance, selectedGame, showModal, isEditingAttendance]);
 
   if (!showModal || !selectedGame) return null;
+
+  const handleShareLineupPdf = async (lineup, game) => {
+    setExportingPdf(true);
+    setPdfError(null);
+    try {
+      const file = await createLineupPdfFile({ rows: lineupEntriesToRows(lineup), game, teamName });
+      await shareOrDownloadFile(file, `Lineup vs ${game.equipo_contrario}`);
+    } catch (err) {
+      setPdfError('No se pudo generar el PDF: ' + err.message);
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
   const handleShareLineup = async (lineup, game) => {
     setSharingLineup(true);
@@ -988,7 +1006,16 @@ const ScheduleHistoryModal = ({
                       </>
                     )}
                   </div>
-                  <div className='p-3 flex justify-end border-t border-gray-600'>
+                  <div className='p-3 flex flex-wrap justify-end items-center gap-2 border-t border-gray-600'>
+                    {pdfError && <p className='w-full text-sm text-red-400'>⛔ {pdfError}</p>}
+                    <button
+                      onClick={() => handleShareLineupPdf(gameDetailsData.lineup, selectedGame)}
+                      disabled={exportingPdf}
+                      className='btn-sm bg-gray-700 text-white hover:bg-gray-600'
+                      title='Descargar lineup imprimible en PDF'
+                    >
+                      {exportingPdf ? 'Generando...' : '📄 PDF'}
+                    </button>
                     <button
                       onClick={() => handleShareLineup(gameDetailsData.lineup, selectedGame)}
                       disabled={sharingLineup}

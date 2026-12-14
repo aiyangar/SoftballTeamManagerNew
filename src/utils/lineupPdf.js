@@ -50,6 +50,17 @@ export const buildLineupSheet = rows => {
   return { order, field, bench };
 };
 
+export const lineupEntriesToRows = entries =>
+  (entries || []).map(e => ({
+    jugador_id: e.jugadores?.id,
+    nombre: e.jugadores?.nombre,
+    numero: e.jugadores?.numero,
+    orden_bateo: e.orden_bateo,
+    posicion_campo: e.posicion_campo,
+    es_titular: e.es_titular,
+    activo: e.activo,
+  }));
+
 const slugify = value =>
   String(value || '')
     .normalize('NFD')

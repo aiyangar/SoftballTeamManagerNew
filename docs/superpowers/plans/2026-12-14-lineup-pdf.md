@@ -81,7 +81,7 @@ Layout (pt, letter 612×792, margin 36), matching mockup v3:
 - [x] **Step 3:** Run `npx vitest run src/__tests__/unit/lineupPdf.test.js` → new test FAILS.
 - [x] **Step 4:** Implement `createLineupPdfFile` with default jsPDF compression; return `new File([doc.output('blob')], name, { type: 'application/pdf' })`.
 - [x] **Step 5:** Run tests → PASS. Generate one sample PDF to the scratchpad via a tiny node/vitest script and visually inspect it (render to PNG with `qlmanage -t` or `sips`) against mockup v3; fix layout until it matches.
-- [ ] **Step 6:** Commit `feat(lineup): draw printable lineup PDF with jsPDF`.
+- [x] **Step 6:** Commit `feat(lineup): draw printable lineup PDF with jsPDF`.
 
 ### Task 3: PDF button in LineupModal
 
@@ -98,14 +98,14 @@ Behavior:
 - Button `📄 PDF` (`btn btn-secondary`), shown whenever the lineup has at least one starter, also when the game is finalized; placed first in footer row 2 (left of Cancelar/Cerrar). While generating: disabled, label `Generando...`.
 - `handleSharePdf`: `const file = await createLineupPdfFile({ rows: lineupRows, game, teamName })`; if `navigator.canShare?.({ files: [file] })` → `navigator.share({ files: [file], title: \`Lineup vs ${game.equipo_contrario}\` })`, ignoring `AbortError`; else download via object URL and `setSubMsg('📥 PDF guardado')` for 3s. Errors → `setSaveError('No se pudo generar el PDF: ' + err.message)`.
 
-- [ ] **Step 1: Write failing tests** (mock `../../utils/lineupPdf` with `vi.mock`, `createLineupPdfFile` resolving a `new File(['x'], 'lineup.pdf', { type: 'application/pdf' })`):
+- [x] **Step 1: Write failing tests** (mock `../../utils/lineupPdf` with `vi.mock`, `createLineupPdfFile` resolving a `new File(['x'], 'lineup.pdf', { type: 'application/pdf' })`):
   - `shares the PDF when the device supports file sharing` — stub `navigator.canShare → true`, `navigator.share` spy; click `📄 PDF`; expect `createLineupPdfFile` called with `{ rows: expect.any(Array), game, teamName: 'Mi Equipo' }` and `share` called with `files: [file]`.
   - `downloads the PDF when sharing is not supported` — `canShare` undefined; stub `URL.createObjectURL`; expect text `📥 PDF guardado`.
   - `does not show an error when the user cancels sharing` — `share` rejects `new DOMException('x','AbortError')`; expect no `No se pudo generar el PDF`.
   - `shows the PDF button for finalized games`.
-- [ ] **Step 2:** Run `npx vitest run src/__tests__/unit/LineupModal.test.jsx` → new tests FAIL.
-- [ ] **Step 3:** Implement prop, handler and button; pass `teamName` from `Schedule.jsx`.
-- [ ] **Step 4:** Run `npm test` → all PASS; `npm run lint` → no new errors; `npm run build` → succeeds and jspdf lands in a separate chunk.
+- [x] **Step 2:** Run `npx vitest run src/__tests__/unit/LineupModal.test.jsx` → new tests FAIL.
+- [x] **Step 3:** Implement prop, handler and button; pass `teamName` from `Schedule.jsx`.
+- [x] **Step 4:** Run `npm test` → all PASS; `npm run lint` → no new errors; `npm run build` → succeeds and jspdf lands in a separate chunk.
 - [ ] **Step 5:** Commit `feat(lineup): add PDF export button to lineup modal`.
 
 ### Task 4: Manual verification (user)

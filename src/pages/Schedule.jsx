@@ -1262,6 +1262,7 @@ const Schedule = () => {
           onSave={saveLineup}
           onOpenSubstitution={openSubstitutionModal}
           refreshKey={lineupRefreshKey}
+          teamName={getLocalTeamName()}
           gameFinalizationStatus={
             selectedGameForLineup
               ? gameFinalizationStatus[selectedGameForLineup.id]

@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { buildLineupSheet, lineupPdfFileName, FIELD_POSITIONS, createLineupPdfFile } from '../../utils/lineupPdf';
+import { jsPDF } from 'jspdf';
+import {
+  buildLineupSheet,
+  lineupPdfFileName,
+  FIELD_POSITIONS,
+  createLineupPdfFile,
+  toWinAnsi,
+  cardLabelFontSize,
+} from '../../utils/lineupPdf';
 
 const row = (over = {}) => ({
   jugador_id: over.jugador_id ?? Math.random().toString(36).slice(2),
@@ -111,5 +119,33 @@ describe('createLineupPdfFile', () => {
     expect(text.startsWith('%PDF')).toBe(true);
     expect(text).toContain('/Count 1');
     expect(text).toMatch(/\/MediaBox \[0 0 612\.? 792\.?\]/);
+  });
+});
+
+describe('toWinAnsi', () => {
+  it('keeps Spanish accents and ñ', () => {
+    expect(toWinAnsi('Peña Núñez Ángel')).toBe('Peña Núñez Ángel');
+  });
+
+  it('strips diacritics that are not in WinAnsi and drops emoji', () => {
+    expect(toWinAnsi('Nguyễn Łukasz Tigres 🐯')).toBe('Nguyen Lukasz Tigres');
+  });
+});
+
+describe('cardLabelFontSize', () => {
+  it('shrinks the font so two players on one card fit', () => {
+    const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    doc.setFont('helvetica', 'bold');
+    const label = '#12 Juan P. / #7 Pedro G.';
+    const size = cardLabelFontSize(doc, label, 70);
+    expect(size).toBeLessThan(8);
+    doc.setFontSize(size);
+    expect(doc.getTextWidth(label)).toBeLessThanOrEqual(70);
+  });
+
+  it('keeps 8pt for a single short label', () => {
+    const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    doc.setFont('helvetica', 'bold');
+    expect(cardLabelFontSize(doc, '#7 Carlos M.', 70)).toBe(8);
   });
 });

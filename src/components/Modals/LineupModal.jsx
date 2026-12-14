@@ -17,7 +17,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { formatGameDate } from '../../utils/dateFormat';
-import { createLineupPdfFile } from '../../utils/lineupPdf';
+import { createLineupPdfFile, preloadLineupPdf } from '../../utils/lineupPdf';
 
 const MAX_BATTING_ORDER = 10;
 
@@ -100,6 +100,10 @@ const LineupModal = ({
       setSaveError(null);
       setLineupFromDB(false);
     }
+  }, [show]);
+
+  useEffect(() => {
+    if (show) preloadLineupPdf().catch(() => {});
   }, [show]);
 
   // Recargar lineup cuando se registre una sustitución
@@ -359,13 +363,7 @@ const LineupModal = ({
     setSaveError(null);
     try {
       const file = await createLineupPdfFile({ rows: lineupRows, game, teamName });
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: `Lineup vs ${game.equipo_contrario}` });
-        } catch (err) {
-          if (err?.name !== 'AbortError') throw err;
-        }
-      } else {
+      const download = () => {
         const url = URL.createObjectURL(file);
         const a = document.createElement('a');
         a.href = url;
@@ -374,6 +372,18 @@ const LineupModal = ({
         URL.revokeObjectURL(url);
         setSubMsg('📥 PDF guardado');
         setTimeout(() => setSubMsg(null), 3000);
+      };
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: `Lineup vs ${game.equipo_contrario}` });
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+          // WebKit rejects share() once the click's user activation expires (slow first jsPDF load).
+          if (err?.name === 'NotAllowedError') download();
+          else throw err;
+        }
+      } else {
+        download();
       }
     } catch (err) {
       setSaveError('No se pudo generar el PDF: ' + err.message);

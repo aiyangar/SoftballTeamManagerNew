@@ -5,7 +5,10 @@ import LineupModal from '../../components/Modals/LineupModal';
 import { createLineupPdfFile } from '../../utils/lineupPdf';
 import { mockPlayers, mockGame, mockLineupFromDB } from '../../test/fixtures';
 
-vi.mock('../../utils/lineupPdf', () => ({ createLineupPdfFile: vi.fn() }));
+vi.mock('../../utils/lineupPdf', () => ({
+  createLineupPdfFile: vi.fn(),
+  preloadLineupPdf: vi.fn(() => Promise.resolve()),
+}));
 
 const pdfFile = new File(['x'], 'lineup.pdf', { type: 'application/pdf' });
 
@@ -76,6 +79,21 @@ describe('LineupModal — exportar PDF', () => {
 
     expect(await screen.findByText('📥 PDF guardado')).toBeInTheDocument();
     expect(click).toHaveBeenCalled();
+  });
+
+  it('falls back to download when the browser blocks sharing', async () => {
+    navigator.canShare = vi.fn().mockReturnValue(true);
+    navigator.share = vi.fn().mockRejectedValue(new DOMException('blocked', 'NotAllowedError'));
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:pdf');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    render(<LineupModal {...buildProps()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /PDF/ }));
+
+    expect(await screen.findByText('📥 PDF guardado')).toBeInTheDocument();
+    expect(click).toHaveBeenCalled();
+    expect(screen.queryByText(/No se pudo generar el PDF/)).not.toBeInTheDocument();
   });
 
   it('does not show an error when the user cancels sharing', async () => {

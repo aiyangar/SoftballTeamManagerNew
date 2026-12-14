@@ -63,6 +63,34 @@ export const lineupPdfFileName = game => {
   return ['lineup', slugify(game?.equipo_contrario), date].filter(Boolean).join('-') + '.pdf';
 };
 
+const WIN_ANSI_EXTRAS = new Set('\u2014\u2013\u2026\u2018\u2019\u201C\u201D\u20AC\u2022');
+const NO_DECOMPOSITION = { Ł: 'L', ł: 'l', Đ: 'D', đ: 'd' };
+
+// jsPDF re-encodes the whole string as UTF-16 when any char is outside WinAnsi, garbling it with Helvetica.
+export const toWinAnsi = text =>
+  Array.from(String(text ?? ''))
+    .map(ch => {
+      if (ch.charCodeAt(0) <= 255 || WIN_ANSI_EXTRAS.has(ch)) return ch;
+      if (NO_DECOMPOSITION[ch]) return NO_DECOMPOSITION[ch];
+      const base = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return base.length === 1 && base.charCodeAt(0) <= 255 ? base : '';
+    })
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const CARD_FONT = { max: 8, min: 5.5, step: 0.25 };
+
+export const cardLabelFontSize = (doc, label, maxWidth) => {
+  for (let size = CARD_FONT.max; size > CARD_FONT.min; size -= CARD_FONT.step) {
+    doc.setFontSize(size);
+    if (doc.getTextWidth(label) <= maxWidth) return size;
+  }
+  return CARD_FONT.min;
+};
+
+export const preloadLineupPdf = () => import('jspdf');
+
 const PAGE = { w: 612, h: 792, m: 36 };
 const GRAY = { text: 85, line: 150, fair: 242, infield: 226 };
 
@@ -160,7 +188,7 @@ const drawFieldCard = (doc, pos, label) => {
   doc.setTextColor(255);
   doc.text(pos, x + 11, y + 11, { align: 'center' });
   doc.setTextColor(0);
-  doc.setFontSize(8);
+  doc.setFontSize(cardLabelFontSize(doc, label, CARD.w - 30));
   doc.text(fitText(doc, label, CARD.w - 30), x + 26, y + 11);
 
   doc.setLineWidth(0.75);
@@ -337,9 +365,14 @@ const drawFooter = doc => {
 export const createLineupPdfFile = async ({ rows, game, teamName }) => {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait' });
-  const sheet = buildLineupSheet(rows);
+  const sheet = buildLineupSheet((rows || []).map(r => ({ ...r, nombre: toWinAnsi(r.nombre) })));
+  const printableGame = {
+    ...game,
+    equipo_contrario: toWinAnsi(game.equipo_contrario),
+    lugar: toWinAnsi(game.lugar),
+  };
 
-  drawHeader(doc, { game, teamName });
+  drawHeader(doc, { game: printableGame, teamName: toWinAnsi(teamName) });
   drawField(doc, sheet.field);
   const tableBottom = drawOrderTable(doc, sheet.order);
   drawBench(doc, sheet.bench, tableBottom);

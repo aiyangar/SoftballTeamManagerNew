@@ -1,6 +1,6 @@
 # Lineup PDF Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A "PDF" button in the lineup modal that generates a printable letter-size sheet (field diagram + batting order with Propuesta / Real / Cambios) and shares or downloads it.
 
@@ -45,16 +45,16 @@
     - `field[pos]` = labels joined by `' / '`; label = `#<numero> <FirstName> <LastInitial>.` (no `#` part if no number; single-word name stays as is). Positions with nobody are absent.
   - `lineupPdfFileName(game) -> string` → `lineup-<slug(equipo_contrario)>-<fecha_partido YYYY-MM-DD>.pdf`; slug = lowercase, accents stripped (NFD), non-alphanumerics → `-`, trimmed of `-`.
 
-- [ ] **Step 1: Write failing tests** in `lineupPdf.test.js`:
+- [x] **Step 1: Write failing tests** in `lineupPdf.test.js`:
   - `orders starters by orden_bateo and pads to 10 rows` — 8 starters with shuffled orden → `order.length === 10`, `order[0].nombre` is the orden 1 player, `order[8] === null`.
   - `excludes inactive and non-titular rows from order and lists them in bench`.
   - `keeps BD and CD out of the field` — `field` has no `BD`/`CD` keys; the BD player still appears in `order` with `pos: 'BD'`.
   - `joins duplicate positions` — two `SS` → `field.SS === '#7 Carlos M. / #9 Luis O.'` (names `Carlos Mendoza`, `Luis Ortega`).
   - `handles missing numero` — `numero: null` → order `numero === '—'`, field label `Ana R.` for `Ana Ruiz`.
   - `builds a safe file name` — `{ equipo_contrario: 'Halcones Ñ/Sur', fecha_partido: '2026-12-19' }` → `lineup-halcones-n-sur-2026-12-19.pdf`.
-- [ ] **Step 2:** Run `npx vitest run src/__tests__/unit/lineupPdf.test.js` → FAIL (module not found).
-- [ ] **Step 3:** Implement `FIELD_POSITIONS`, `buildLineupSheet`, `lineupPdfFileName` in `src/utils/lineupPdf.js`.
-- [ ] **Step 4:** Run the same command → PASS.
+- [x] **Step 2:** Run `npx vitest run src/__tests__/unit/lineupPdf.test.js` → FAIL (module not found).
+- [x] **Step 3:** Implement `FIELD_POSITIONS`, `buildLineupSheet`, `lineupPdfFileName` in `src/utils/lineupPdf.js`.
+- [x] **Step 4:** Run the same command → PASS.
 - [ ] **Step 5:** Commit `feat(lineup): add printable lineup sheet model`.
 
 ### Task 2: Draw the PDF with jsPDF

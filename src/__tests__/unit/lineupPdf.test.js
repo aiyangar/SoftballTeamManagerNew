@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildLineupSheet, lineupPdfFileName, FIELD_POSITIONS } from '../../utils/lineupPdf';
+import { buildLineupSheet, lineupPdfFileName, FIELD_POSITIONS, createLineupPdfFile } from '../../utils/lineupPdf';
 
 const row = (over = {}) => ({
   jugador_id: over.jugador_id ?? Math.random().toString(36).slice(2),
@@ -92,5 +92,24 @@ describe('lineupPdfFileName', () => {
     expect(lineupPdfFileName({ equipo_contrario: 'Halcones Ñ/Sur', fecha_partido: '2026-12-19' })).toBe(
       'lineup-halcones-n-sur-2026-12-19.pdf'
     );
+  });
+});
+
+describe('createLineupPdfFile', () => {
+  it('creates a one-page letter PDF file', async () => {
+    const game = { equipo_contrario: 'Halcones', fecha_partido: '2026-12-19', lugar: 'Deportivo Norte' };
+    const rows = FIELD_POSITIONS.map((pos, i) =>
+      row({ nombre: `Player${i + 1} Last`, numero: i + 1, orden_bateo: i + 1, posicion_campo: pos })
+    );
+    rows.push(row({ nombre: 'Bench Guy', numero: 50, es_titular: false, orden_bateo: null }));
+
+    const file = await createLineupPdfFile({ rows, game, teamName: 'Mi Equipo' });
+
+    expect(file.type).toBe('application/pdf');
+    expect(file.name).toBe(lineupPdfFileName(game));
+    const text = await file.text();
+    expect(text.startsWith('%PDF')).toBe(true);
+    expect(text).toContain('/Count 1');
+    expect(text).toMatch(/\/MediaBox \[0 0 612\.? 792\.?\]/);
   });
 });

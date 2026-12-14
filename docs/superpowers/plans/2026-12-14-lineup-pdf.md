@@ -55,7 +55,7 @@
 - [x] **Step 2:** Run `npx vitest run src/__tests__/unit/lineupPdf.test.js` → FAIL (module not found).
 - [x] **Step 3:** Implement `FIELD_POSITIONS`, `buildLineupSheet`, `lineupPdfFileName` in `src/utils/lineupPdf.js`.
 - [x] **Step 4:** Run the same command → PASS.
-- [ ] **Step 5:** Commit `feat(lineup): add printable lineup sheet model`.
+- [x] **Step 5:** Commit `feat(lineup): add printable lineup sheet model`.
 
 ### Task 2: Draw the PDF with jsPDF
 
@@ -76,11 +76,11 @@ Layout (pt, letter 612×792, margin 36), matching mockup v3:
 - Footer at bottom margin: `My Softball Club` left, `Mánager: ____________` right.
 - Everything must fit one page; if `order.length > 12`, reduce row height to fit.
 
-- [ ] **Step 1:** `npm install jspdf` and confirm it appears in `dependencies`.
-- [ ] **Step 2: Write failing test** `creates a one-page letter PDF file` — call `createLineupPdfFile` with 10 ASCII-named starters and a game; assert `file.type === 'application/pdf'`, `file.name === lineupPdfFileName(game)`, and the text of the blob (`await file.text()`) starts with `%PDF` and contains `/Count 1` (page tree is not compressed, so this holds with jsPDF's default compression).
-- [ ] **Step 3:** Run `npx vitest run src/__tests__/unit/lineupPdf.test.js` → new test FAILS.
-- [ ] **Step 4:** Implement `createLineupPdfFile` with default jsPDF compression; return `new File([doc.output('blob')], name, { type: 'application/pdf' })`.
-- [ ] **Step 5:** Run tests → PASS. Generate one sample PDF to the scratchpad via a tiny node/vitest script and visually inspect it (render to PNG with `qlmanage -t` or `sips`) against mockup v3; fix layout until it matches.
+- [x] **Step 1:** `npm install jspdf` and confirm it appears in `dependencies`.
+- [x] **Step 2: Write failing test** `creates a one-page letter PDF file` — call `createLineupPdfFile` with 10 ASCII-named starters and a game; assert `file.type === 'application/pdf'`, `file.name === lineupPdfFileName(game)`, and the text of the blob (`await file.text()`) starts with `%PDF` and contains `/Count 1` (page tree is not compressed, so this holds with jsPDF's default compression).
+- [x] **Step 3:** Run `npx vitest run src/__tests__/unit/lineupPdf.test.js` → new test FAILS.
+- [x] **Step 4:** Implement `createLineupPdfFile` with default jsPDF compression; return `new File([doc.output('blob')], name, { type: 'application/pdf' })`.
+- [x] **Step 5:** Run tests → PASS. Generate one sample PDF to the scratchpad via a tiny node/vitest script and visually inspect it (render to PNG with `qlmanage -t` or `sips`) against mockup v3; fix layout until it matches.
 - [ ] **Step 6:** Commit `feat(lineup): draw printable lineup PDF with jsPDF`.
 
 ### Task 3: PDF button in LineupModal

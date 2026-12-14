@@ -18,6 +18,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { formatGameDate } from '../../utils/dateFormat';
 import { createLineupPdfFile, preloadLineupPdf } from '../../utils/lineupPdf';
+import { shareOrDownloadFile } from '../../utils/shareFile';
 
 const MAX_BATTING_ORDER = 10;
 
@@ -363,27 +364,10 @@ const LineupModal = ({
     setSaveError(null);
     try {
       const file = await createLineupPdfFile({ rows: lineupRows, game, teamName });
-      const download = () => {
-        const url = URL.createObjectURL(file);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = file.name;
-        a.click();
-        URL.revokeObjectURL(url);
+      const outcome = await shareOrDownloadFile(file, `Lineup vs ${game.equipo_contrario}`);
+      if (outcome === 'downloaded') {
         setSubMsg('📥 PDF guardado');
         setTimeout(() => setSubMsg(null), 3000);
-      };
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: `Lineup vs ${game.equipo_contrario}` });
-        } catch (err) {
-          if (err?.name === 'AbortError') return;
-          // WebKit rejects share() once the click's user activation expires (slow first jsPDF load).
-          if (err?.name === 'NotAllowedError') download();
-          else throw err;
-        }
-      } else {
-        download();
       }
     } catch (err) {
       setSaveError('No se pudo generar el PDF: ' + err.message);

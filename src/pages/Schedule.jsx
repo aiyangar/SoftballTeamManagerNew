@@ -1249,6 +1249,7 @@ const Schedule = () => {
           onViewPlayerHistory={openPlayerHistoryModal}
           onOpenScoreForm={openScoreForm}
           onOpenLineup={openLineupModal}
+          teamName={getLocalTeamName()}
         />
 
         {/* Lineup Modal */}
